@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#176b58">
+<meta name="description" content="A simple personal calorie tracker">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Calorie Counter</title>
+<style>
+:root{--green:#176b58;--green2:#e5f3ee;--ink:#18332d;--muted:#71817b;--line:#e4ebe7;--bg:#f5f8f6;--white:#fff;--orange:#e99a3b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--green);color:white;padding:22px 20px 28px;border-radius:0 0 26px 26px}
+.top{max-width:620px;margin:auto;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:22px;margin:0;font-weight:750}.date{font-size:13px;opacity:.85;margin-top:4px}
+main{max-width:620px;margin:-12px auto 30px;padding:0 16px}
+.card{background:white;border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 4px 18px #18332d0a}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kicker{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.big{font-size:34px;font-weight:800;line-height:1.25;margin:5px 0 2px}
+.small{font-size:13px;color:var(--muted)}
+.progress{height:10px;background:#edf2ef;border-radius:99px;overflow:hidden;margin:14px 0 7px}
+.bar{height:100%;width:0;background:var(--green);border-radius:99px;transition:width .2s}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+h2{font-size:17px;margin:0}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 6px}
+input{width:100%;border:1px solid var(--line);border-radius:12px;padding:13px;font:inherit;background:#fff;color:var(--ink);outline:none}
+input:focus{border-color:var(--green);box-shadow:0 0 0 3px #176b5818}
+.row{display:grid;grid-template-columns:1fr 110px;gap:10px}
+button{border:0;border-radius:12px;padding:13px 16px;font:700 15px system-ui;cursor:pointer}
+.primary{background:var(--green);color:white;width:100%;margin-top:12px}
+.secondary{background:var(--green2);color:var(--green)}
+.food{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+.food:first-of-type{border-top:0}
+.foodname{font-weight:650}.foodmeta{font-size:12px;color:var(--muted);margin-top:3px}
+.foodright{display:flex;align-items:center;gap:12px;white-space:nowrap;font-weight:750}
+.delete{background:#fff0ed;color:#b34b3d;padding:8px 10px;font-size:12px}
+.empty{text-align:center;padding:22px 8px;color:var(--muted);font-size:14px}
+.goalrow{display:flex;gap:10px;align-items:end}.goalrow>div{flex:1}
+.goalrow button{margin-bottom:0}
+.footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 0 24px}
+@media(min-width:520px){main{padding:0 20px}.big{font-size:38px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><h1>Calorie Counter</h1><div class="date" id="todayLabel"></div></div><div aria-hidden="true" style="font-size:28px">🥑</div></div></header>
+<main>
+  <section class="card">
+    <div class="summary">
+      <div><div class="kicker">Calories eaten</div><div class="big" id="eaten">0</div><div class="small">today</div></div>
+      <div><div class="kicker">Remaining</div><div class="big" id="remaining">2,000</div><div class="small">to your daily goal</div></div>
+    </div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="small" id="goalCaption">0 of 2,000 calories</div>
+  </section>
+
+  <section class="card">
+    <div class="sectionhead"><h2>＋ Add food</h2></div>
+    <label for="foodName">What did you eat?</label>
+    <input id="foodName" placeholder="e.g. 2 eggs, oatmeal, apple" maxlength="70">
+    <div class="row">
+      <div><label for="calories">Calories</label><input id="calories" type="number" inputmode="numeric" min="1" max="20000" placeholder="e.g. 250"></div>
+      <div><label for="meal">Meal</label><input id="meal" placeholder="Snack" maxlength="20"></div>
+    </div>
+    <button class="primary" id="addBtn">Add to today's log</button>
+  </section>
+
+  <section class="card">
+    <div class="sectionhead"><h2>Today's food</h2><span class="small" id="itemCount">0 items</span></div>
+    <div id="foodList"><div class="empty">Nothing logged yet. Add your first food above.</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Daily calorie goal</h2>
+    <div class="goalrow">
+      <div><label for="goalInput">Your goal (calories)</label><input id="goalInput" type="number" min="1" max="20000" inputmode="numeric"></div>
+      <button class="secondary" id="saveGoal">Save goal</button>
+    </div>
+  </section>
+  <div class="footer">Your entries are saved on this device. This app does not provide medical advice.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const storeKey='simple-calorie-counter-v1';
+let data={goal:2000,logs:{}};
+try{data={...data,...JSON.parse(localStorage.getItem(storeKey)||'{}')}}catch(e){}
+function save(){localStorage.setItem(storeKey,JSON.stringify(data))}
+function entries(){return data.logs[today()]||[]}
+function render(){
+ const list=entries(), total=list.reduce((s,x)=>s+x.cal,0), goal=Number(data.goal)||2000;
+ $('todayLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+ $('eaten').textContent=total.toLocaleString();
+ $('remaining').textContent=Math.max(0,goal-total).toLocaleString();
+ $('goalCaption').textContent=`${total.toLocaleString()} of ${goal.toLocaleString()} calories`;
+ $('bar').style.width=Math.min(100,total/goal*100)+'%';
+ $('bar').style.background=total>goal?'var(--orange)':'var(--green)';
+ $('goalInput').value=goal;
+ $('itemCount').textContent=`${list.length} ${list.length===1?'item':'items'}`;
+ $('foodList').innerHTML='';
+ if(!list.length){$('foodList').innerHTML='<div class="empty">Nothing logged yet. Add your first food above.</div>';return}
+ list.forEach((item,i)=>{
+  const el=document.createElement('div');el.className='food';
+  const left=document.createElement('div');
+  const name=document.createElement('div');name.className='foodname';name.textContent=item.name;
+  const meta=document.createElement('div');meta.className='foodmeta';meta.textContent=item.meal||'Food';
+  left.append(name,meta);
+  const right=document.createElement('div');right.className='foodright';
+  const cal=document.createElement('span');cal.textContent=item.cal.toLocaleString()+' cal';
+  const del=document.createElement('button');del.className='delete';del.textContent='Delete';del.setAttribute('aria-label','Delete '+item.name);
+  del.onclick=()=>{const a=entries();a.splice(i,1);data.logs[today()]=a;save();render()};
+  right.append(cal,del);el.append(left,right);$('foodList').append(el);
+ });
+}
+function addFood(){
+ const name=$('foodName').value.trim(),cal=Number($('calories').value),meal=$('meal').value.trim();
+ if(!name){alert('Please enter the food name.');$('foodName').focus();return}
+ if(!Number.isFinite(cal)||cal<1||cal>20000){alert('Please enter a calorie amount greater than 0.');$('calories').focus();return}
+ data.logs[today()]=[...entries(),{name,cal,meal}];save();
+ $('foodName').value='';$('calories').value='';$('meal').value='';$('foodName').focus();render();
+}
+$('addBtn').addEventListener('click',addFood);
+$('calories').addEventListener('keydown',e=>{if(e.key==='Enter')addFood()});
+$('foodName').addEventListener('keydown',e=>{if(e.key==='Enter')$('calories').focus()});
+$('saveGoal').addEventListener('click',()=>{const v=Number($('goalInput').value);if(!Number.isFinite(v)||v<1||v>20000){alert('Enter a goal between 1 and 20,000.');return}data.goal=v;save();render()});
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
